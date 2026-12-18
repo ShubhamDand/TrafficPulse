@@ -1,0 +1,21 @@
+<link rel="stylesheet" href="/static/studio.css">
+<nav id="rail" aria-label="Modules">
+<button id="menu" aria-label="Toggle navigation" title="Toggle navigation">☰</button>
+<div class="brand"><i>↗</i><span>TrafficPulse</span></div>
+{% for path,title,icon in [('/', 'Pune map','⌖'),('/routes','Parallel grid','▦'),('/signals','Signal lab','◉'),('/performance','Performance','▥')] %}
+<a href="{{path}}" title="{{title}}" aria-label="{{title}}" {% if request.path==path or (path=='/' and request.path=='/map') %}aria-current="page"{% endif %}><i>{{icon}}</i><span>{{title}}</span></a>
+{% endfor %}
+</nav>
+<script>
+const menuButton=document.getElementById('menu');
+function navigation(compact){
+ document.body.classList.toggle('compact',compact);
+ menuButton.setAttribute('aria-expanded',String(!compact));
+ window.dispatchEvent(new Event('resize'));
+}
+navigation(innerWidth<960 || localStorage.getItem('compact')==='true');
+menuButton.onclick=()=>{
+ navigation(!document.body.classList.contains('compact'));
+ localStorage.setItem('compact',document.body.classList.contains('compact'));
+};
+</script>

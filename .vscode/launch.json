@@ -1,0 +1,4 @@
+{
+ "version":"0.2.0",
+ "configurations":[{"name":"TrafficPulse dashboard","type":"debugpy","request":"launch","module":"dashboard.app","cwd":"${workspaceFolder}","preLaunchTask":"Compile TrafficPulse","windows":{"python":"${workspaceFolder}/.venv/Scripts/python.exe"},"linux":{"python":"${workspaceFolder}/.venv/bin/python"}}]
+}

@@ -1,0 +1,6 @@
+{
+  "size": 10, "spacing": 20, "seconds": 360, "max_speed": 3,
+  "slowdown": 0.15, "cycle": 70, "seeds": [17, 41, 93],
+  "population": 12, "generations": 5, "ga_seed": 101,
+  "window": "09:15:00", "synthetic": [0.18, 0.14, 0.08, 0.09]
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrafficPulse · Route planner</title>
+<body>{% include 'nav.html' %}<main><h1>A-to-B route planner</h1>
+<p>Find the route with the least estimated signal waiting among all routes with the minimum number of road links. Ties go to the earlier arrival.</p>
+<form method="post">
+  <label>Origin<select name="origin">{% for node in nodes %}<option {{'selected' if node == origin}}>{{node}}</option>{% endfor %}</select></label>
+  <label>Destination<select name="destination">{% for node in nodes %}<option {{'selected' if node == destination}}>{{node}}</option>{% endfor %}</select></label>
+  <label>Alankar demand window<select name="window">{% for time in windows %}<option {{'selected' if time == window}}>{{time}}</option>{% endfor %}</select></label>
+  <label>Departure<input name="clock" type="time" value="{{clock}}" required></label>
+  <label>Execution<select name="workers"><option value="1" {{'selected' if workers == '1'}}>Sequential</option><option value="4" {{'selected' if workers == '4'}}>Parallel (up to 4 processes)</option></select></label>
+  <button>Find best route →</button>
+</form>
+<p>Every junction uses the selected Alankar directional counts as a demand proxy. The road grid, link times, and signal phases are modeled.</p>
+{% if report %}
+<h2>{% if request.method == 'GET' %}Example · {% endif %}{{origin}} → {{destination}}</h2>
+<p>{{report.candidates}} candidate routes · {{report.workers}} CPU process(es) · {{'%.3f'|format(report.elapsed)}} s computation</p>
+<table>
+<thead><tr><th>Route</th><th>Driving</th><th>Signal wait</th><th>Total trip</th></tr></thead>
+<tbody>
+{% for name, route in [('Baseline · horizontal first', report.baseline), ('TrafficPulse · least waiting',report.best)] %}
+<tr><th>{{name}}</th><td>{{'%.1f'|format(route.drive)}} s</td><td>{{'%.1f'|format(route.wait)}} s</td><td>{{'%.1f'|format(route.total)}} s</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<p><strong>{{'%.1f'|format(report.baseline.wait-report.best.wait)}} s less signal waiting</strong></p>
+<div class="pair">
+{% for title, route, color in [('Baseline route',report.baseline,'#ffb25f'), ('Recommended route',report.best,'#71efbc')] %}
+<article><h2>{{title}}</h2>
+<canvas width="440" height="440" aria-label="{{title}} grid" data-path='{{route.path|tojson}}' data-color="{{color}}"></canvas>
+<p>{{route.path|map('list')|list|length - 1}} links · {{route.stops|length}} signal stops</p>
+<p>{% for node in route.path %}{{label(node)}}{% if not loop.last %} → {% endif %}{% endfor %}</p>
+{% if route.stops %}<p>Signal waits: {% for node, delay in route.stops %}{{label(node)}} ({{'%.1f'|format(delay)}} s){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</article>
+{% endfor %}
+</div>
+<script>
+const size = {{size|tojson}};
+for (const canvas of document.querySelectorAll('canvas[data-path]')) {
+  const ctx = canvas.getContext('2d');
+  const position = i => 22 + i * 396 / (size - 1);
+  ctx.fillStyle = '#08161d';
+  ctx.fillRect(0, 0, 440, 440);
+  ctx.strokeStyle = '#365458';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < size; i++) {
+    const point = position(i);
+    ctx.beginPath();
+    ctx.moveTo(point, 22); ctx.lineTo(point, 418);
+    ctx.moveTo(22, point); ctx.lineTo(418, point);
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  JSON.parse(canvas.dataset.path).forEach(([x, y], i) => {
+    if (i === 0) ctx.moveTo(position(x), position(y));
+    else ctx.lineTo(position(x), position(y));
+  });
+  ctx.strokeStyle = canvas.dataset.color;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.font = '12px system-ui';
+  ctx.fillStyle = '#eef7f6';
+  for (let i = 0; i < size; i++) {
+    ctx.fillText(i + 1, position(i) - 5, 14);
+    ctx.fillText(String.fromCharCode(65 + i), 5, position(i) + 4);
+  }
+}
+</script>
+{% endif %}
+</main>
+</html>

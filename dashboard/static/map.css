@@ -1,0 +1,35 @@
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#142e39;background:#f6faf9}
+header,nav,main,#tools{display:flex}
+header{align-items:center;justify-content:space-between;padding:16px 4%;background:#102f39;color:white}
+strong{font-size:23px;letter-spacing:-1px}
+strong span{color:#54e7bd}
+nav{gap:24px}
+a{color:#006b5c;font-weight:650;text-decoration:none}
+nav a{color:#d1e4e8}nav a[aria-current]{color:#66efc8}
+a:hover{text-decoration:underline}
+main{min-height:calc(100dvh - 67px)}
+aside{padding:34px;width:390px;background:white;box-shadow:4px 0 24px #173f4512;z-index:1}
+section{flex:1;position:relative;min-height:520px}
+small{color:#047765;font-weight:750;letter-spacing:1.6px}
+h1,h2{margin:6px 0 22px;letter-spacing:-1px;font-size:32px}
+label,summary{display:block;font-weight:650;font-size:14px}
+input,button,.demo{display:block;font:inherit;border-radius:11px;padding:12px 15px;width:100%;border:1px solid #ccdcdf}
+input{margin:6px 0;background:#f7fafb;color:#123642}
+button,summary{cursor:pointer}
+button,.demo{font-weight:650;background:#e3f6f0;color:#006754;border:0;text-align:center}
+button:hover,button.active{background:#b5efdc}
+#go{background:#007663;color:white;margin-top:22px}
+#swap{width:37px;padding:3px;float:right;font-size:20px;position:relative;top:-4px}
+p{color:#49636d}
+details,article{border:1px solid #d4e3e4;border-radius:14px;padding:16px;margin:15px 0}
+summary{display:list-item}
+#map,#preview{position:absolute;inset:0}
+#preview{display:grid;place-items:center;background:repeating-linear-gradient(38deg,transparent 0 86px,#ffffff80 87px 95px),repeating-linear-gradient(-52deg,#d8eee7 0 57px,#fff 58px 64px)}
+#preview div{background:white;padding:32px;margin:24px;max-width:400px;border-radius:20px;box-shadow:0 15px 50px #103a4322}
+#tools{position:absolute;left:12px;right:12px;top:12px;flex-wrap:wrap;gap:6px;pointer-events:none}
+#tools button{pointer-events:auto;width:auto;background:white;box-shadow:0 2px 8px #16384030;font-size:13px}
+#tools button.active{background:#103d48;color:white}
+[hidden]{display:none!important}
+article h3{margin:0}article p{margin:6px 0}article{border-left:5px solid var(--route)}
+@media(max-width:760px){header,main{flex-direction:column}nav{gap:16px;font-size:13px;margin-top:10px}aside{width:100%;padding:20px}section{min-height:65vh}}

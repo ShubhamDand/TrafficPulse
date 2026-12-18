@@ -1,0 +1,192 @@
+1
+00:00:00,000 --> 00:00:11,717
+Imagine leaving Pune railway station at nine fifteen in the morning. You want to reach Shaniwar Wada. Would you take a slightly longer road if it helped you avoid a red light?
+
+2
+00:00:11,717 --> 00:00:21,690
+The orange route minimizes estimated driving time. Once we choose it, we also calculate how long the driver would spend waiting at signals.
+
+3
+00:00:21,690 --> 00:00:32,838
+The mint route considers signal delays while searching. Follow both cars. They start together, but the signal clock can change which one arrives first.
+
+4
+00:00:32,838 --> 00:00:46,000
+Start in the browser. Leaflet draws the map. Choose landmarks from the menus, or drag the pins. Each point becomes a pair of numbers, latitude and longitude.
+
+5
+00:00:46,000 --> 00:00:57,868
+When you click Compare routes, the JavaScript function called compare sends a request to our Flask backend. Fetch lets the browser wait for a reply while keeping the page responsive.
+
+6
+00:00:57,868 --> 00:01:10,935
+This shortened example shows the five inputs. The clock sets the departure time. The window chooses historical demand. The objective chooses fastest arrival or least waiting.
+
+7
+00:01:10,935 --> 00:01:23,778
+Open dashboard, app dot pie. This decorator connects requests at the Pune address to a Python function. Post means the browser sends the trip details in the body of the request.
+
+8
+00:01:23,778 --> 00:01:37,145
+Flask reads the JSON message and passes a Python dictionary to the routing function. The response contains road coordinates, distances, waits, and trip times for the route cards.
+
+9
+00:01:37,145 --> 00:01:47,422
+A one way street or a disconnected road can make the destination unreachable. The backend catches that case and sends an explanation so the user can move a pin.
+
+10
+00:01:47,422 --> 00:01:59,989
+The road network starts with Open Street Map data. We extract roads in the Pune area. O S M N X reads the road file and simplifies the network while preserving tagged features.
+
+11
+00:01:59,989 --> 00:02:12,977
+Network X represents streets as a directed graph. Think of a junction as a node and a road as an arrow. An arrow from A to B only allows that direction unless a reverse edge also exists.
+
+12
+00:02:12,977 --> 00:02:25,134
+The snap function finds the nearest graph node to each pin. The model rejects a pin more than three hundred and fifty metres from a node. The network is cached for later requests.
+
+13
+00:02:25,134 --> 00:02:38,961
+Our example uses camera A two at Alankar Chowk, on January eleventh, twenty twenty three. Forty vehicles moved in the camera's right direction during the fifteen minute window starting at nine fifteen.
+
+14
+00:02:38,961 --> 00:02:51,034
+The base speed is thirty kilometres per hour. That gives zero point one two seconds per metre. The formula then increases the estimate according to the directional arrival rate.
+
+15
+00:02:51,034 --> 00:03:06,056
+For a hundred metre road, twelve seconds becomes thirteen point six seconds. We reuse one camera's rates across Pune. The multiplier is a simulation assumption, and the actual speed on each road could differ.
+
+16
+00:03:06,056 --> 00:03:17,808
+The first search works forward from the start and backward from the destination. Each road has a cost in driving seconds. The cheapest connected path becomes the normal route.
+
+17
+00:03:17,808 --> 00:03:30,675
+To explore other roads, the program increases the search cost of each used link. The first increase is thirty five percent. This encourages the next search to take a different corridor.
+
+18
+00:03:30,675 --> 00:03:45,662
+We keep distinct paths and add the earliest arrival path if it is new. We discard the temporary penalties before comparing trip times. The least waiting option ranks these candidates, so a better detour could still exist.
+
+19
+00:03:45,662 --> 00:04:01,403
+The percent sign calculates a remainder. It locates the car within a repeating seventy second cycle. Each junction uses a simulated starting offset based on its node number. Vertical approaches shift by thirty five seconds.
+
+20
+00:04:01,403 --> 00:04:16,645
+For the incoming direction, the car may enter during the first thirty seconds. Yellow and red both block entry. The example timeline shows one approach. The officer's actual timings still need confirmation.
+
+21
+00:04:16,645 --> 00:04:30,682
+Suppose we arrive at second fifty five. The next green starts fifteen seconds later. Add those fifteen seconds before checking the next junction. That is why we cannot simply count the lights.
+
+22
+00:04:30,682 --> 00:04:43,800
+Our time dependent version of Dijkstra uses a priority queue. It always takes the junction with the earliest known crossing time. A stale entry is skipped if a faster way has already been found.
+
+23
+00:04:43,800 --> 00:04:57,472
+For each outgoing road, add the time to drive along it. At the next tagged junction, add the wait for the incoming direction. We stop the journey at the destination without charging an extra crossing.
+
+24
+00:04:57,472 --> 00:05:10,964
+If this route reaches a junction earlier, store the new arrival time and remember the previous junction. At the end, follow those parent links backwards, then reverse the list to get the route in travel order.
+
+25
+00:05:10,964 --> 00:05:24,321
+Python sends the candidate paths to a compiled C plus plus program as JSON. This Open M P instruction requests four threads. A thread that finishes can pick up another route.
+
+26
+00:05:24,321 --> 00:05:37,733
+Each worker handles a complete path. The roads inside that path stay in order, because a stop at one light changes the arrival at the next. Different paths can be evaluated independently.
+
+27
+00:05:37,733 --> 00:05:53,105
+Each thread writes to its own result slot. Python reads the finished results and ranks them. The graph search runs in Python. The parallel section here is candidate scoring, which is only part of the total runtime.
+
+28
+00:05:53,105 --> 00:06:07,742
+Look at the orange path. The two estimated stops are about eight point two seconds and twenty one point two seconds. Including driving time, this gives roughly four hundred and thirty five point five seconds.
+
+29
+00:06:07,742 --> 00:06:17,555
+The mint path spends longer driving, but it reaches its mapped signal during green. It finishes in about four hundred and seventeen seconds.
+
+30
+00:06:17,555 --> 00:06:30,582
+The estimated saving is eighteen point five seconds for this trip. If the baseline already reaches green lights, the same path can win both comparisons. A tie is a valid result.
+
+31
+00:06:30,582 --> 00:06:40,745
+The browser receives a line made of map coordinates. Prepare takes each road's driving time and distributes it among the smaller pieces according to their length.
+
+32
+00:06:40,745 --> 00:06:53,647
+During a red light the next segment has not started yet. The animation holds the car at the junction. When the wait expires, the position advances between the next pair of coordinates.
+
+33
+00:06:53,647 --> 00:07:05,724
+The browser asks for a new frame before each repaint. Changing playback to twelve times speed makes the demonstration shorter. The calculated trip duration stays the same.
+
+34
+00:07:05,724 --> 00:07:20,871
+Now switch to the signal lab. Here we change signal timings on a simulated grid. Vehicles travel along straight lanes. Each tick represents one second, and each cell represents seven and a half metres.
+
+35
+00:07:20,871 --> 00:07:33,289
+Cars accelerate up to the speed limit. The gap to the car ahead limits movement. A closed signal reduces the permitted distance again. Random slowing adds variation.
+
+36
+00:07:33,289 --> 00:07:47,956
+Each lane computes its next state using the previous positions. Swapping the buffers commits that update. Independent lanes can run on separate threads. The same arrival seeds make the comparison repeatable.
+
+37
+00:07:47,956 --> 00:08:01,448
+A candidate contains three numbers. Green time determines the split between directions. Offset moves the cycle's start. Progression shifts neighboring signals to coordinate traffic.
+
+38
+00:08:01,448 --> 00:08:16,230
+We want a low score. The first term measures stopped seconds per arrival. The second adds a penalty for unfinished trips. For example, a completion rate of sixty percent adds twenty eight points.
+
+39
+00:08:16,230 --> 00:08:34,526
+Keep the best candidates. Mix their settings to produce children and randomly change some values. Repeat for five generations. A cache avoids evaluating identical plans again. This search can find improvements without guaranteeing the global optimum.
+
+40
+00:08:34,526 --> 00:08:48,633
+The saved run evaluated thirty seven distinct plans. Under the fixed plan, vehicles waited about sixty four seconds per arrival. The optimized plan brought this down to about thirty four seconds.
+
+41
+00:08:48,633 --> 00:09:03,355
+The percentage reduction is the difference divided by the original value, multiplied by one hundred. The share of journeys completed within the simulation also rose from fifty two point six to sixty five point seven five percent.
+
+42
+00:09:03,355 --> 00:09:17,232
+There is a trade off. Vehicles stopped more often, even though total waiting fell. Our score rewards lower delay and more completions. It does not directly penalize the number of stops.
+
+43
+00:09:17,232 --> 00:09:31,814
+In the signal lab, Python multiprocessing can send different timing plans to different processes. The parallel grid page also divides route candidates into batches. These are separate uses of parallelism.
+
+44
+00:09:31,814 --> 00:09:46,886
+The M P I runner distributes plans across processes called ranks. Slurm requests computing resources. Our example was measured locally. Cluster speedup still needs a measured run on the target system.
+
+45
+00:09:46,886 --> 00:10:04,647
+Run the same workload with the same seeds and compare answers first. Then divide sequential runtime by parallel runtime. Above one means faster computation. For small jobs, starting workers and transferring data can cost more than the work they save.
+
+46
+00:10:04,647 --> 00:10:15,949
+For your group demonstration, start with Pune railway station to Shaniwar Wada. Point out the extra driving time and the longer red light waits that explain the result.
+
+47
+00:10:15,949 --> 00:10:28,836
+Next open the signal lab. Show the green split and offset, then explain the waiting time chart alongside the number of stops. Mention that real historical counts inform a simulated traffic model.
+
+48
+00:10:28,836 --> 00:10:44,238
+Finish on the performance page. Explain how quickly the computer evaluated the plans, and how much time the simulated driver saved. Those are two different measurements, and together they describe the purpose of Traffic Pulse.
+

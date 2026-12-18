@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrafficPulse | Performance</title><body>
+{% include 'nav.html' %}
+<main><small>HPC · SAVED EXPERIMENTS</small><h1>Search performance</h1>
+{% if runs %}
+<form><label>Execution mode<select id="mode"><option>All modes</option></select></label>
+<label>Demand window<select id="period"><option>All windows</option></select></label></form>
+<p id="summary"></p>
+<div class="pair">{% for name in ['Search time (seconds)','Plans per second'] %}<div><h2>{{name}}</h2><div class="chart"><canvas></canvas></div></div>{% endfor %}</div>
+<p>Each bar represents a saved signal optimization run. Hover for details. Search time includes candidate evaluation and worker startup. Compare runs with matching demand and workload.</p>
+<script src="/static/chart.umd.js"></script>
+<script>
+const runs={{runs|tojson}};
+const filters=[document.querySelector('#mode'),document.querySelector('#period')];
+Chart.defaults.color='#bfd2e5';
+function render(){
+ const selected=runs.filter(r=>(!filters[0].selectedIndex||filters[0].value===r.mode)&&(!filters[1].selectedIndex||filters[1].value===r.window));
+ document.querySelector('#summary').textContent=selected.length+' matching experiments';
+ document.querySelectorAll('canvas').forEach((canvas,i)=>{
+  Chart.getChart(canvas)?.destroy();
+  new Chart(canvas,{type:'bar',data:{labels:selected.map(r=>r.id),datasets:[{
+   label:i?'Plans / s':'Seconds',data:selected.map(r=>i?r.plans/r.seconds:r.seconds),
+   backgroundColor:i?'#60ebc1':'#79adff',maxBarThickness:54,borderRadius:6}]},
+   options:{maintainAspectRatio:false,plugins:{tooltip:{callbacks:{afterLabel:ctx=>{
+    const r=selected[ctx.dataIndex];
+    return r.mode+' · '+r.window+' · '+r.plans+' plans';
+   }}}}}});
+ });
+}
+filters.forEach((filter,i)=>{
+ for(const value of new Set(runs.map(r=>i?r.window:r.mode)))filter.add(new Option(value,value));
+ filter.onchange=render;
+});
+render();
+</script>
+{% else %}<p>Run an experiment in the signal lab to see the performance charts.</p>{% endif %}
+<a href="/signals">Open signal lab →</a></main></body></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrafficPulse | Pune</title>
+<link rel="stylesheet" href="/static/leaflet.css">
+</head><body class="city">{% include 'nav.html' %}<main><aside>
+<small>PUNE · DRIVING</small><h1>Plan your trip</h1>
+<form id="trip">
+<div class="locations">
+<label>From<select id="source"></select></label>
+<button type="button" id="swap" aria-label="Swap places">⇅</button>
+<label>To<select id="target"></select></label>
+</div>
+<div class="split"><label>Depart at<input type="time" id="time" value="09:15" required></label>
+<label>Demand window<select id="window">{% for w in windows %}<option {{'selected' if w==default}}>{{w}}</option>{% endfor %}</select></label></div>
+<label>Route preference<select id="goal"><option value="total">Fastest arrival</option><option value="wait">Least signal waiting</option></select></label>
+<button id="go">Compare routes →</button>
+</form>
+<p id="status" role="status"></p><div id="cards"></div>
+<details><summary>How estimates work</summary>
+<p>Roads and tagged signals come from OpenStreetMap. Pins snap to nearby junctions. The model uses Alankar counts from 11 Jan 2023 across Pune, a base speed of 30 km/h and assumed 70-second cycles with 30 seconds green per axis. Signal offsets are simulated.</p>
+<p>Normal minimizes driving time. Fastest arrival searches the road network with signal waits included. Least waiting compares up to eleven candidates. Dashed purple shows another option when the preferred path matches Normal. Missing signals, turn restrictions and live queues can affect results.</p></details>
+</aside><section><div id="map"></div>
+<div id="legend"><span>━ Normal</span>　<b>━ TrafficPulse</b>　● Signal<br><span id="hint">Click a road to set A, then B</span></div>
+<button id="expand" aria-label="Toggle full screen map" title="Toggle full screen map">⛶</button>
+<div id="dock" hidden><button id="toggle">Pause</button><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Journey time"><output id="timer"></output><select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="4">4×</option><option selected value="12">12×</option><option value="24">24×</option></select></div></section></main>
+<script src="/static/leaflet.js"></script><script src="/static/replay.js"></script><script src="/static/pune.js"></script></body></html>

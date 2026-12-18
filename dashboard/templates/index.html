@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrafficPulse · Signal lab</title><body>{% include 'nav.html' %}<main><h1>Signal timing comparison</h1>
+<p><a href="/routes">Open A-to-B route planner →</a></p>
+<p>Alankar Chowk · 11 Jan 2023 · Camera a2 &nbsp; / &nbsp; Historical demand applied to a simulated grid</p>
+<form><label>Demand window<select name="window">{% for w in windows %}<option {{'selected' if w==default else ''}}>{{w}}</option>{% endfor %}</select></label>
+<label>Execution<select name="mode"><option>Serial</option><option>Processes</option><option>OpenMP</option></select></label>
+<button>Optimize signals →</button><label>Saved experiments<select id="saved"><option value="">Select run</option>{% for id in ids %}<option value="{{id}}">{{id[:10]}}</option>{% endfor %}</select></label></form>
+<p id="status" role="status">Choose a demand window and run the optimizer.</p>
+<section hidden><div class="pair">{% for title in ['Fixed signals','Genetic algorithm'] %}<article><h2>{{title}}</h2><div class="stats"></div><canvas width="800" height="800"></canvas></article>{% endfor %}</div>
+<footer><button id="play">Pause</button><input type="range" min="0" value="0" aria-label="Replay second"><output></output></footer>
+<p>Each signal dot shows the horizontal phase. The second dot shows vertical traffic. Replay uses the first seed at 4× speed.</p>
+<h2>Experiment summary</h2><div id="metrics"></div><p>Wait includes vehicles queued outside the grid. Travel time covers completed journeys after admission. Metrics combine all seeds.</p>
+<h2>Best score by generation</h2><div class="chart"><canvas id="fitness"></canvas></div><script src="/static/chart.umd.js"></script><p><a id="download">Download experiment JSON</a></p></section></main>
+<script src="/static/app.js"></script></html>

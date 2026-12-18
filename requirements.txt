@@ -1,0 +1,10 @@
+numpy
+pandas
+matplotlib
+Flask>=3
+nlohmann_json
+cmake>=3.18
+ninja
+osmnx>=2,<3
+networkx>=3
+osmium>=4

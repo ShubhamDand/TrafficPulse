@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #edf6fb; background: #0b151b; font: 14px system-ui, sans-serif }
+header, footer, .status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px }
+header { padding: 12px 14px; justify-content: space-between }
+header strong { font-size: 17px }
+button { background: #1c303a; color: inherit; border: 1px solid #46616d; padding: 7px 13px; border-radius: 8px; cursor: pointer }
+button:focus-visible { outline: 2px solid #73dafa }
+.time { font-variant-numeric: tabular-nums; color: #aee5f0 }
+.maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 8px }
+article { background: #122129; border: 1px solid #354b55; border-radius: 12px; overflow: hidden }
+h2 { font-size: 15px; margin: 0; padding: 10px 12px; border-bottom: 1px solid #354b55 }
+canvas { width: 100%; display: block; touch-action: auto }
+.status { padding: 8px 12px; min-height: 44px; justify-content: space-between; font-size: 12px }
+progress { width: 100%; height: 6px; display: block; border: 0; accent-color: var(--car) }
+progress::-webkit-progress-bar { background: #243940 }
+progress::-webkit-progress-value { background: var(--car) }
+footer { padding: 10px 14px; color: #b5c7cf; font-size: 12px }
+@media(max-width: 650px) { .maps { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header>
+  <strong>Route replay</strong>
+  <span class="time">Simulation clock <b id="clock"></b></span>
+  <div><button id="toggle" type="button">Pause</button> <button id="replay" type="button">Replay both</button></div>
+</header>
+<div class="maps">
+  <article style="--car: #ffc375">
+    <h2>🟠 Normal route</h2>
+    <canvas id="normal" role="img" aria-label="Normal car and traffic signals"></canvas>
+    <progress aria-label="Normal car trip progress"></progress><div class="status"></div>
+  </article>
+  <article style="--car: #62dcf7">
+    <h2>🔵 TrafficPulse route</h2>
+    <canvas id="smart" role="img" aria-label="TrafficPulse car and traffic signals"></canvas>
+    <progress aria-label="TrafficPulse car trip progress"></progress><div class="status"></div>
+  </article>
+</div>
+<footer>H controls east–west approaches. V controls north–south approaches. Cars wait at red and yellow.</footer>
+<script>
+const data = __SIMULATION__;
+const width = 800, height = 450;
+const point = ([x, y]) => [48 + x * 88, 39 + y * 62];
+const lamps = {red: "#ff635f", yellow: "#ffd059", green: "#67f0a1"};
+const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+const offset = (from, towards, distance) => {
+  const length = Math.hypot(towards[0] - from[0], towards[1] - from[1]);
+  return length ? mix(from, towards, distance / length) : from;
+};
+const fmt = seconds => new Date(Math.floor(seconds) * 1000).toISOString().slice(11, 19);
+const phaseAt = ([cycle, offset, start, green], time) => {
+  const phase = ((time - offset - start) % cycle + cycle) % cycle;
+  return phase < green ? "green" : phase < green + 3 ? "yellow" : "red";
+};
+
+function line(ctx, a, b, color, width, dash = []) {
+  ctx.beginPath();
+  ctx.setLineDash(dash);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.moveTo(...a);
+  ctx.lineTo(...b);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function makeBackdrop(trip) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width * 2; canvas.height = height * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.fillStyle = "#142827";
+  ctx.fillRect(0, 0, width, height);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 8; x++) {
+    const [left, top] = point([x, y]);
+    const park = (x + 3 * y) % 9 === 1;
+    ctx.fillStyle = park ? "#244637" : "#273b3d";
+    ctx.fillRect(left + 11, top + 11, 66, 40);
+    for (let n = 0; n < 3; n++) {
+      const px = left + 17 + n * 20, py = top + 16 + (x + y + n) % 4 * 3;
+      ctx.fillStyle = park ? "#507960" : "#40565c";
+      ctx.fillRect(px, py, 14, 17);
+      ctx.fillStyle = park ? "#70a27b" : "#739097";
+      ctx.fillRect(px, py, 14, 3);
+    }
+  }
+  for (const [from, to, load] of data.roads) {
+    const a = point(from), b = point(to);
+    const color = load > .78 ? "#f27f75" : load > .54 ? "#dabb6a" : "#60be91";
+    line(ctx, a, b, "#475b60", 17);
+    line(ctx, a, b, "#29383e", 13);
+    line(ctx, a, b, color, 1.4, [4, 5]);
+  }
+  for (const [x,y] of data.nodes.map(node => point(node.xy))) {
+    ctx.fillStyle = "#29383e";
+    ctx.fillRect(x - 6, y - 6, 12, 12);
+  }
+  for (const leg of trip.legs) line(ctx, point(leg.from), point(leg.to), trip.color, 3);
+  for (const [node, label] of [[trip.path[0], "START"], [trip.path.at(-1), "FINISH"]]) {
+    const [x, y] = point(node);
+    ctx.font = "bold 10px system-ui";
+    ctx.fillStyle = "#f2f8fa";
+    ctx.fillText(label, x - 14, y + 24);
+  }
+  return canvas;
+}
+
+function signalHead(ctx, x, y, axis, phase, active) {
+  ctx.fillStyle = "#071014";
+  ctx.fillRect(x, y, 35, 11);
+  if (active) {
+    ctx.strokeStyle = lamps[phase];
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 1, y - 1, 37, 13);
+  }
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 8px system-ui";
+  ctx.fillText(axis, x + 2, y + 8);
+  Object.keys(lamps).forEach((color, i) => {
+    ctx.beginPath();
+    ctx.fillStyle = color === phase ? lamps[color] : "#34464a";
+    ctx.arc(x + 13 + i * 8, y + 5.5, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function pose(trip, elapsed) {
+  const index = trip.legs.findIndex(leg => leg.end > elapsed);
+  if (index < 0) {
+    const last = trip.legs.at(-1);
+    return {position: point(trip.path.at(-1)), direction: last ? [point(last.from), point(last.to)] : [[0,0],[1,0]], arrived: true};
+  }
+  const leg = trip.legs[index];
+  const junction = point(leg.from), next = point(leg.to);
+  const previous = index ? point(trip.legs[index - 1].from) : offset(junction, next, -12);
+  const stopLine = offset(junction, previous, 12);
+  const end = index + 1 === trip.legs.length ? next : offset(next, junction, 12);
+  const waiting = elapsed < leg.green;
+  if (waiting) return {position: stopLine, direction: [previous, junction], waiting, leg};
+
+  const fraction = Math.max(0, (elapsed - leg.green) / (leg.end - leg.green));
+  const bendEnd = offset(junction, next, 12);
+  const bendFraction = 24 / (24 + Math.hypot(end[0] - bendEnd[0], end[1] - bendEnd[1]));
+  if (fraction < bendFraction) {
+    const t = fraction / bendFraction;
+    const a = mix(stopLine, junction, t), b = mix(junction, bendEnd, t);
+    return {position: mix(a, b, t), direction: [a, b], leg};
+  }
+  return {position: mix(bendEnd, end, (fraction - bendFraction) / (1 - bendFraction)), direction: [junction, next], leg};
+}
+
+function drawCar(ctx, car, color, elapsed) {
+  const [a, b] = car.direction;
+  ctx.save();
+  ctx.translate(...car.position);
+  if (car.waiting || car.arrived) {
+    ctx.beginPath();
+    ctx.strokeStyle = car.arrived ? "#67f0a1" : color;
+    ctx.globalAlpha = .65 - .3 * Math.sin(elapsed * 2) ** 2;
+    ctx.lineWidth = 2;
+    ctx.arc(0, 0, 14 + 3 * Math.sin(elapsed * 2) ** 2, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+  ctx.fillStyle = "#0a1013"; ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-10, -6, 20, 12, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#75a5b5"; ctx.fillRect(0, -4, 5, 8);
+  ctx.fillStyle = car.waiting ? "#ff5758" : "#845459";
+  ctx.fillRect(-9, -4, 2, 2); ctx.fillRect(-9, 2, 2, 2);
+  ctx.fillStyle = "#f7ecb9"; ctx.fillRect(7, -4, 2, 2); ctx.fillRect(7, 2, 2, 2);
+  ctx.restore();
+}
+
+const panels = data.trips.map(trip => {
+  const canvas = document.getElementById(trip.id);
+  canvas.width = width * 2; canvas.height = height * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  return {trip, ctx, backdrop: makeBackdrop(trip), status: canvas.parentElement.querySelector(".status"),
+    progress: canvas.parentElement.querySelector("progress")};
+});
+const clock = document.getElementById("clock");
+const toggle = document.getElementById("toggle");
+const duration = Math.max(...data.trips.map(trip => trip.total));
+let elapsed = 0, prior = null, frameId = null;
+let playing = duration > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function draw() {
+  const time = data.departure + elapsed;
+  clock.textContent = fmt(time);
+  for (const {trip, ctx, backdrop, status, progress} of panels) {
+    const car = pose(trip, elapsed);
+    ctx.drawImage(backdrop, 0, 0, width, height);
+    for (const node of data.nodes) {
+      const [x, y] = point(node.xy);
+      const active = car.waiting && car.leg.node === node.label;
+      signalHead(ctx, x + 9, y - 25, "H", phaseAt(node.h, time), active && car.leg.axis === "h");
+      signalHead(ctx, x + 9, y - 12, "V", phaseAt(node.v, time), active && car.leg.axis === "v");
+      ctx.fillStyle = "#dce9eb"; ctx.font = "bold 9px system-ui";
+      ctx.fillText(node.label, x - 19, y - 9);
+    }
+    drawCar(ctx, car, trip.color, elapsed);
+    let label = "Driving";
+    if (car.arrived) {
+      label = `Arrived at ${fmt(data.departure + trip.total)}`;
+    } else if (car.waiting) {
+      const signal = data.nodes.find(node => node.label === car.leg.node);
+      const phase = phaseAt(signal[car.leg.axis], time);
+      label = `Stopped at ${signal.label} · ${phase.toUpperCase()} · Green in ${Math.ceil(car.leg.green - elapsed)} s`;
+    }
+    if (status.textContent !== label) status.textContent = label;
+    progress.value = trip.total ? Math.min(1, elapsed / trip.total) : 1;
+  }
+  toggle.textContent = playing ? "Pause" : "Play";
+  toggle.disabled = elapsed >= duration;
+}
+
+function frame(now) {
+  frameId = null;
+  if (prior !== null) elapsed = Math.min(duration, elapsed + Math.min(.1, (now - prior) / 1000) * data.rate);
+  prior = now;
+  if (elapsed >= duration) playing = false;
+  draw();
+  if (playing) frameId = requestAnimationFrame(frame);
+}
+
+function setPlaying(value) {
+  playing = value;
+  prior = null;
+  if (frameId !== null) cancelAnimationFrame(frameId);
+  frameId = playing ? requestAnimationFrame(frame) : null;
+  draw();
+}
+
+toggle.addEventListener("click", () => setPlaying(!playing));
+document.getElementById("replay").addEventListener("click", () => {
+  elapsed = 0;
+  setPlaying(duration > 0);
+});
+setPlaying(playing);
+</script>
+</body>
+</html>

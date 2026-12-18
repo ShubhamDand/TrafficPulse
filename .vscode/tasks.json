@@ -1,0 +1,4 @@
+{
+ "version":"2.0.0",
+ "tasks":[{"label":"Compile TrafficPulse","type":"process","command":"${workspaceFolder}/.venv/bin/python","windows":{"command":"${workspaceFolder}/.venv/Scripts/python.exe"},"args":["scripts/build.py"],"problemMatcher":"$gcc","group":{"kind":"build","isDefault":true}}]
+}

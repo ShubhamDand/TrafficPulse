@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrafficPulse | Trip planner</title>
+<link rel="stylesheet" href="/static/map.css">
+</head><body>
+<header><strong><span>↗</span> TrafficPulse</strong><nav><a aria-current="page" href="/map">Trip planner</a><a href="/routes">Parallel grid</a><a href="/signals">Signal lab</a></nav></header>
+<main><aside>
+<small>DRIVING DIRECTIONS</small><h1>Plan a trip</h1>
+<form id="trip">
+<label>Starting point<input id="start" required placeholder="Search or click the map" value="Pune Railway Station, Pune"></label>
+<button id="swap" type="button" aria-label="Swap locations">⇅</button>
+<label>Destination<input id="end" required placeholder="Search or click the map" value="Blue Nile Restaurant, Pune"></label>
+<button id="go">Find routes →</button>
+</form>
+<p id="status" role="status"></p>
+<div id="results"></div>
+<details id="setup"><summary>Connect Google Maps</summary>
+<p>Use a website-restricted browser key for Maps JavaScript API, Routes API and Geocoding API. Allow this site's address in Google Cloud.</p>
+<form id="connect"><input aria-label="Google browser key" type="password" required autocomplete="off" placeholder="Browser key for this page"><button>Load map</button></form>
+<p>The key is kept only until you reload this page.</p></details>
+<a class="demo" href="/routes">Try the parallel route simulator ↗</a>
+</aside>
+<section><div id="map"></div>
+<div id="preview"><div><small>GOOGLE MAPS</small><h2>Explore your route</h2>
+<p>Enter two places and open directions in Google Maps, or connect a browser key for an interactive map here.</p>
+<a href="/routes">View simulated routes →</a></div></div>
+<div id="tools" hidden><button id="pin">Set start</button><button id="finish">Set destination</button><button id="traffic">Traffic layer</button><button id="signal">Mark signal</button><button id="clear">Clear signals</button></div>
+</section></main>
+<script id="config" type="application/json">{{maps_key|tojson}}</script>
+<script src="/static/map.js"></script></body></html>
